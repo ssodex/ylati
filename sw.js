@@ -1,5 +1,5 @@
 // Změň VERSION při vydání nové verze aplikace.
-const VERSION = "v5";
+const VERSION = "v6";
 const PREFIX = "italiano-" + self.registration.scope;
 const CACHE = PREFIX + VERSION;
 const ASSETS = [
