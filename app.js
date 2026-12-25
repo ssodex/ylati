@@ -5,6 +5,7 @@ import {
   pairKey,
   makeCard,
   initialState,
+  addBeginnerPack,
   parseImport,
   exportWords,
   judge,
@@ -71,7 +72,7 @@ if (storageBlocked)
   notice(
     "Uložená data nejdou načíst. Původní obsah nebyl přepsán. Obnov zálohu v Přehledu.",
   );
-else commit(state);
+else commit(addBeginnerPack(state));
 function categories() {
   return [...new Set(state.cards.map((c) => c.category).filter(Boolean))].sort(
     (a, b) => a.localeCompare(b, "cs"),
@@ -488,7 +489,7 @@ $("restore").onchange = async () => {
       return;
     const oldBlocked = storageBlocked;
     storageBlocked = false;
-    if (commit(data)) {
+    if (commit({ ...data, beginnerPackAdded: true })) {
       refresh();
       notice("Záloha byla obnovena.");
     } else storageBlocked = oldBlocked;

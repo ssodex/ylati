@@ -8,6 +8,8 @@ import {
   pickCard,
   choicesFor,
   initialState,
+  addBeginnerPack,
+  pairKey,
   validateState,
   dayKey,
 } from "../core.js";
@@ -81,4 +83,27 @@ test("export a opakovaný import slovíček", async () => {
   assert.deepEqual(parseImport(text).cards.map(fields), cards.map(fields));
   assert.equal(parseImport(text, cards).duplicates, 2);
   assert.deepEqual(parseImport("a\tb\tc\n\tchybí\tc").errors, [2]);
+});
+test("základní sada má 320 jedinečných kartiček", () => {
+  const state = initialState();
+  assert.equal(new Set(state.cards.map(pairKey)).size, 320);
+  assert.equal(state.cards.length, 320);
+  assert.equal(new Set(state.cards.map((c) => c.category)).size, 16);
+  assert.equal(addBeginnerPack(state), state);
+});
+test("doplnění nezmění vlastní kartu ani nevrátí smazaná slova", () => {
+  const card = {
+    ...makeCard("IL PANE", "chléb", "moje"),
+    rating: "good",
+    reviews: 3,
+  };
+  const old = validateState({ version: 1, cards: [card], history: [] });
+  const updated = addBeginnerPack(old);
+  assert.equal(updated.cards.length, 296);
+  assert.deepEqual(updated.cards[0], card);
+  assert.equal(updated.history, old.history);
+  assert.ok(!updated.cards.some((c) => c.it === "ciao"));
+  updated.cards.pop();
+  const saved = validateState(JSON.parse(JSON.stringify(updated)));
+  assert.equal(addBeginnerPack(saved).cards.length, 295);
 });

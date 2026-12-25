@@ -1,6 +1,6 @@
 # Kartičky – italština
 
-Hotová česká aplikace pro učení italštiny. Mobile-first, bez účtu, bez serverové databáze, bez externích knihoven, fontů nebo CDN. 24 startovních A0 slov a frází. Běží jako statický web a instalovatelná PWA.
+Hotová česká aplikace pro učení italštiny. Mobile-first, bez účtu, bez serverové databáze, bez externích knihoven, fontů nebo CDN. 320 italských slov a frází pro začátečníky v 16 kategoriích. Při aktualizaci se jednou doplní až 296 nových dvojic. Obnova ze zálohy zachová přesný obsah uložené sbírky. Běží jako statický web a instalovatelná PWA.
 
 ## Nasazení na GitHub Pages (bez programování)
 
