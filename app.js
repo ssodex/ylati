@@ -6,6 +6,7 @@ import {
   makeCard,
   initialState,
   parseImport,
+  exportWords,
   judge,
   pickCard,
   choicesFor,
@@ -37,13 +38,18 @@ let mode = "flash",
   direction = "it-cs",
   revealed = false,
   result = null,
-  submitted = null,
-  session = 0;
+  submitted = null;
 function notice(message) {
+  const dialog = document.querySelector("dialog[open]");
+  if (dialog) return alert(message);
   $("notice").textContent = message;
   $("notice").hidden = false;
 }
 function commit(next) {
+  if (next.cards.length > 50000 || next.history.length > 200000) {
+    notice("Dosažen limit sbírky nebo historie. Stáhni zálohu v Přehledu.");
+    return false;
+  }
   if (storageBlocked) {
     notice(
       "Uložená data nejdou načíst. Pro ochranu původních dat jsou změny pozastavené. Obnov platnou zálohu v Přehledu.",
@@ -109,9 +115,14 @@ function nextCard() {
 }
 function renderStudy() {
   const cards = filtered($("practice-category").value);
+  const good = cards.filter((c) => c.rating === "good").length;
   $("study-count").textContent =
-    `${cards.length} ${cards.length === 1 ? "kartička" : "kartiček"} ve výběru`;
-  $("session-count").textContent = `V této sérii: ${session}`;
+    direction === "it-cs" ? "Italština → čeština" : "Čeština → italština";
+  $("session-count").textContent = `Umím ${good} z ${cards.length}`;
+  $("mastery").max = cards.length || 1;
+  $("mastery").value = good;
+  $("reveal").hidden = !current || revealed || actualMode !== "flash";
+  $("study").classList.toggle("tap", !$("reveal").hidden);
   $("rating").hidden = !revealed || !current;
   if (!current) {
     $("study").innerHTML =
@@ -120,19 +131,13 @@ function renderStudy() {
     return;
   }
   const [from, to] = fields();
-  const labels = {
-    flash: "Kartička",
-    write: "Psaní",
-    choice: "Výběr z možností",
-  };
-  let body = `<p class="eyebrow">${escape(current.category || "bez kategorie")} · ${labels[actualMode]}</p><span class="small">${from === "it" ? "ITALŠTINA" : "ČEŠTINA"}</span><h2 class="word" lang="${from === "it" ? "it" : "cs"}">${escape(current[from])}</h2>`;
+  let body = `<span class="badge">${escape(current.category || "Bez kategorie")}</span>
+    <h2 class="word" lang="${from}">${escape(current[from])}</h2>`;
   if (revealed) {
-    body += `<div class="answer-feedback"><p>${result === "correct" ? "Správně" : result === "almost" ? "Skoro správně – překlep" : result === "wrong" ? "Nesprávně. Správný překlad:" : "Správný překlad"}</p>${submitted !== null && result !== "correct" ? `<p class="small">Zadaná odpověď: ${escape(submitted)}</p>` : ""}<strong lang="${to === "it" ? "it" : "cs"}">${escape(current[to])}</strong></div>`;
-  } else if (actualMode === "flash")
-    body += '<button id="reveal" class="primary">Ukázat překlad</button>';
-  else if (actualMode === "write")
+    body += `<div class="answer-feedback"><p>${result === "correct" ? "Správně" : result === "almost" ? "Skoro správně – překlep" : result === "wrong" ? "Nesprávně. Správný překlad:" : ""}</p>${submitted !== null && result !== "correct" ? `<p class="small">Zadaná odpověď: ${escape(submitted)}</p>` : ""}<strong lang="${to === "it" ? "it" : "cs"}">${escape(current[to])}</strong></div>`;
+  } else if (actualMode === "write")
     body += `<form id="answer-form"><label for="answer" class="sr-answer">${to === "it" ? "Napiš italský překlad" : "Napiš český překlad"}</label><input id="answer" required maxlength="300" autocomplete="off" autocapitalize="none" spellcheck="false" lang="${to === "it" ? "it" : "cs"}"><button class="primary full">Zkontrolovat</button></form><button id="give-up" style="margin-top:12px">Nevím, ukázat překlad</button>`;
-  else {
+  else if (actualMode === "choice") {
     const options = choicesFor(current, state.cards, to);
     if (options.length < 2) {
       actualMode = "flash";
@@ -150,7 +155,7 @@ function renderStudy() {
       "</div>";
   }
   $("study").innerHTML = body;
-  if ($("reveal")) $("reveal").onclick = () => reveal(null);
+  $("study").scrollTop = 0;
   if ($("give-up")) $("give-up").onclick = () => reveal("wrong");
   if ($("answer-form"))
     $("answer-form").onsubmit = (e) => {
@@ -170,6 +175,10 @@ function renderStudy() {
           )),
     );
 }
+$("reveal").onclick = () => reveal(null);
+$("study").onclick = () => {
+  if (!$("reveal").hidden) reveal(null);
+};
 function reveal(value, answer = null) {
   submitted = answer;
   if (revealed) return;
@@ -206,13 +215,14 @@ $("rating")
           ],
         };
         if (commit(next)) {
-          session++;
-          renderStats();
           nextCard();
+          if (!$("reveal").hidden) $("reveal").focus({ preventScroll: true });
         }
       }),
   );
 function showTab(tab) {
+  $("open-settings").hidden = tab !== "practice";
+  window.scrollTo(0, 0);
   document.querySelectorAll(".page").forEach((p) => (p.hidden = p.id !== tab));
   document.querySelectorAll("[data-tab]").forEach((b) => {
     b.classList.toggle("active", b.dataset.tab === tab);
@@ -332,23 +342,61 @@ document
   .querySelectorAll("[data-close]")
   .forEach((b) => (b.onclick = () => $(b.dataset.close).close()));
 $("open-import").onclick = () => {
-  $("import-result").textContent = "";
+  preview();
   $("import-dialog").showModal();
 };
-$("do-import").onclick = () => {
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("prompt").textContent);
+    $("copy").textContent = "Zkopírováno";
+    setTimeout(() => ($("copy").textContent = "Kopírovat prompt"), 2000);
+  } catch {
+    const selection = window.getSelection();
+    selection.selectAllChildren($("prompt"));
+    $("copy").textContent = "Zkopíruj označený text";
+  }
+};
+$("upload").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const file = $("file").files[0];
+  if (!file) return;
+  $("file").value = "";
+  try {
+    if (file.size > 30 * 1024 * 1024) throw Error();
+    $("import-text").value = await file.text();
+    preview();
+  } catch {
+    $("import-result").textContent = "Soubor nelze načíst. Limit je 30 MB.";
+  }
+};
+function preview() {
   const parsed = parseImport($("import-text").value, state.cards);
-  if (!parsed.cards.length && !parsed.errors.length && !parsed.duplicates)
-    return ($("import-result").textContent =
-      "Nejdřív vlož řádky s kartičkami.");
+  const { cards, duplicates, errors } = parsed;
+  $("import-result").textContent =
+    `Nové: ${cards.length} · Duplikáty: ${duplicates}` +
+    (errors.length ? " · Oprav řádky: " + errors.slice(0, 10).join(", ") : "");
+  $("do-import").disabled = !cards.length || !!errors.length;
+  return parsed;
+}
+$("import-text").oninput = preview;
+$("do-import").onclick = () => {
+  const { cards } = preview();
   if (
-    parsed.cards.length &&
-    !commit({ ...state, cards: [...state.cards, ...parsed.cards] })
+    $("do-import").disabled ||
+    !commit({ ...state, cards: [...state.cards, ...cards] })
   )
     return;
+  $("import-text").value = "";
+  $("import-dialog").close();
+  $("search").value =
+    $("list-category").value =
+    $("practice-category").value =
+      "";
   refresh();
-  $("import-result").textContent =
-    `Přidáno: ${parsed.cards.length}. Duplikáty přeskočeny: ${parsed.duplicates}.${parsed.errors.length ? " Chybné řádky: " + parsed.errors.join(", ") + ". Oprav je a znovu importuj." : ""}`;
-  if (!parsed.errors.length) $("import-text").value = "";
+  current = cards[0];
+  actualMode = "flash";
+  renderStudy();
+  showTab("practice");
 };
 function renderStats() {
   const history = state.history;
@@ -404,17 +452,27 @@ function refresh() {
   renderStats();
   nextCard();
 }
-$("export").onclick = () => {
-  const blob = new Blob([JSON.stringify(state, null, 2)], {
-    type: "application/json",
-  });
+$("restore-button").onclick = () => $("restore").click();
+$("words-export").onclick = () => {
+  if (!state.cards.length) return notice("Sbírka je prázdná.");
+  download(
+    exportWords(state.cards),
+    "text/plain;charset=utf-8",
+    "slovicka",
+    "txt",
+  );
+};
+$("export").onclick = () =>
+  download(JSON.stringify(state), "application/json", "zaloha", "json");
+function download(content, type, name, extension) {
+  const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `italiano-zaloha-${dayKey()}.json`;
+  a.download = `italiano-${name}-${dayKey()}.${extension}`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
+}
 $("restore").onchange = async () => {
   const file = $("restore").files[0];
   if (!file) return;
@@ -447,30 +505,87 @@ function connection() {
     : offlineReady
       ? "Připraveno offline"
       : "Na tomto zařízení";
+  const version = $("connection").dataset.version;
+  if (version) $("connection").textContent += " · " + version;
 }
 window.addEventListener("online", connection);
 window.addEventListener("offline", connection);
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker
-    .register("./sw.js", { scope: "./" })
+    .register("./sw.js", { scope: "./", updateViaCache: "none" })
     .then(async () => {
       const reg = await navigator.serviceWorker.ready;
       offlineReady = true;
       connection();
-      $("offline-detail").textContent =
-        "Aplikace je připravená pro použití bez internetu.";
-      reg.addEventListener("updatefound", () => {
-        const worker = reg.installing;
-        worker?.addEventListener("statechange", () => {
-          if (
-            worker.state === "installed" &&
-            navigator.serviceWorker.controller
-          )
-            notice(
-              "Je dostupná nová verze. Zavři všechny panely i aplikaci a znovu ji otevři. Kartičky zůstanou uložené.",
-            );
+      const button = $("check-update");
+      const status = $("offline-detail");
+      const nav = document.querySelector('[data-tab="stats"]');
+      const channel = new MessageChannel();
+      channel.port1.onmessage = ({ data }) => {
+        $("connection").dataset.version = data;
+        connection();
+        channel.port1.close();
+      };
+      reg.active.postMessage("version", [channel.port2]);
+      button.hidden = false;
+      let applying = false;
+      function ready() {
+        button.disabled = false;
+        button.textContent = "Aktualizovat teď";
+        status.textContent =
+          "Nová verze je připravená. Aplikace se znovu načte.";
+        nav.classList.add("update-ready");
+      }
+      function watch(worker) {
+        if (!worker) return;
+        button.disabled = true;
+        status.textContent = "Stahuji aktualizaci…";
+        worker.addEventListener("statechange", () => {
+          if (worker.state === "installed") ready();
+          if (worker.state === "redundant") failed();
         });
+      }
+      function failed() {
+        button.disabled = false;
+        status.textContent =
+          "Aktualizace se nezdařila. Zkus to znovu s připojením k internetu.";
+      }
+      async function check(manual = false) {
+        if (reg.waiting) return ready();
+        if (button.disabled || (!manual && !navigator.onLine)) return;
+        button.disabled = true;
+        if (manual) status.textContent = "Kontroluji aktualizace…";
+        try {
+          await reg.update();
+          if (reg.waiting) return ready();
+          if (reg.installing) return;
+          button.disabled = false;
+          status.textContent = "Máš aktuální verzi.";
+        } catch {
+          failed();
+        }
+      }
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (applying) location.reload();
+        else if (nav.classList.contains("update-ready")) {
+          button.disabled = false;
+          button.textContent = "Načíst novou verzi";
+          button.onclick = () => location.reload();
+        }
       });
+      button.onclick = () => {
+        if (!reg.waiting) return check(true);
+        applying = true;
+        button.disabled = true;
+        reg.waiting.postMessage("activate-update");
+      };
+      reg.addEventListener("updatefound", () => watch(reg.installing));
+      if (reg.installing) watch(reg.installing);
+      else check();
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) check();
+      });
+      window.addEventListener("online", () => check());
     })
     .catch(() => {
       $("offline-detail").textContent =

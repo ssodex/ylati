@@ -50,6 +50,19 @@ export const starter = [
 export function initialState() {
   return { version: 1, cards: starter.map((x) => makeCard(...x)), history: [] };
 }
+export function exportWords(cards) {
+  return cards
+    .map(({ it, cs, category }) => {
+      const fields = [it, cs, category];
+      const separator = fields.some(
+        (field) => field.includes("|") || field.startsWith("```"),
+      )
+        ? "\t"
+        : " | ";
+      return fields.join(separator);
+    })
+    .join("\n");
+}
 export function parseImport(text, existing = []) {
   const seen = new Set(existing.map(pairKey));
   const cards = [];
@@ -57,8 +70,9 @@ export function parseImport(text, existing = []) {
   let duplicates = 0;
   text.split(/\r?\n/).forEach((line, index) => {
     const s = line.trim();
-    if (!s || s.startsWith("```")) return;
-    const parts = s.split("|").map(clean);
+    const tabs = line.includes("\t");
+    if (!s || (!tabs && s.startsWith("```"))) return;
+    const parts = line.split(tabs ? "\t" : "|").map(clean);
     if (
       parts.length < 2 ||
       parts.length > 3 ||

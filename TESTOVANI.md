@@ -41,3 +41,8 @@ Ověřeno: výchozí nastavení je skryté v dialogu; velká kartička a hodnoce
 ## Aktualizace v3 – praktické texty
 
 Odstraněny viditelný název, logo, slogany a motivační texty. Hlavičky a zpětná vazba používají věcné popisky. Názvem ikony a panelu jsou Kartičky. Beze změny datového formátu a úložiště.
+
+## Aktualizace v4
+
+- Všech 8 testů prošlo včetně zpětného načtení exportu a kontroly duplicit.
+- Chrome v emulaci 375 × 720 s dotykem prošel odkrytím karty, hodnocením, importem TSV, exportem TXT a kontrolou počtu zvládnutých slov po obnovení stránky.

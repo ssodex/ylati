@@ -70,3 +70,15 @@ test("záloha zachová stav a odmítne poškozená data", () => {
 });
 test("den se počítá podle místního času", () =>
   assert.equal(dayKey(new Date(2026, 9, 7, 0, 30).getTime()), "2026-10-07"));
+test("export a opakovaný import slovíček", async () => {
+  const { exportWords } = await import("../core.js");
+  const cards = [
+    makeCard("caffè", "káva", "nápoje"),
+    makeCard("e | o", "a | nebo"),
+  ];
+  const text = exportWords(cards);
+  const fields = ({ it, cs, category }) => [it, cs, category];
+  assert.deepEqual(parseImport(text).cards.map(fields), cards.map(fields));
+  assert.equal(parseImport(text, cards).duplicates, 2);
+  assert.deepEqual(parseImport("a\tb\tc\n\tchybí\tc").errors, [2]);
+});

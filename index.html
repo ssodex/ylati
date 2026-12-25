@@ -21,55 +21,56 @@
     <title>Kartičky</title>
   </head>
   <body>
-    <header class="top">
-      <div class="top-actions">
-        <span id="connection" class="connection">Na tomto zařízení</span
-        ><button
-          id="open-settings"
-          class="settings-button"
-          aria-haspopup="dialog"
-        >
-          ⚙ Nastavení
-        </button>
-      </div>
-    </header>
     <main>
-      <nav class="tabs" aria-label="Hlavní navigace">
+      <header>
+        <img src="icons/icon.svg" width="36" alt="" />Italiano
+        <button id="open-settings" aria-label="Nastavení procvičování">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 7h4m4 0h10M3 17h10m4 0h4" />
+            <circle cx="9" cy="7" r="2" />
+            <circle cx="15" cy="17" r="2" />
+          </svg>
+        </button>
+      </header>
+      <nav aria-label="Hlavní navigace">
         <button class="active" data-tab="practice" aria-current="page">
-          Procvičovat</button
-        ><button data-tab="cards">Moje kartičky</button
-        ><button data-tab="stats">Přehled</button>
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="7" width="18" height="14" rx="3" />
+            <path d="M6 3h12" /></svg
+          >Trénink
+        </button>
+        <button data-tab="cards">
+          <svg viewBox="0 0 24 24"><path d="M4 4v16M9 4v16M14 5l5 15" /></svg
+          >Slovíčka
+        </button>
+        <button data-tab="stats">
+          <svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V4M19 20V9" /></svg
+          >Přehled
+        </button>
       </nav>
-      <div id="notice" role="status" class="notice" hidden></div>
+      <div id="notice" role="status" hidden></div>
       <section id="practice" class="page">
-        <div class="practice-layout">
-          <div class="study-area">
-            <div class="study-meta">
-              <span id="study-count"></span
-              ><span id="session-count">V této sérii: 0</span>
-            </div>
-            <article id="study" class="study-card" aria-live="polite"></article>
-            <div id="rating" class="rating" hidden>
-              <p>Jak dobře jsi to věděl/a?</p>
-              <div>
-                <button data-rate="again">
-                  Nevím <small>Zopakovat brzy</small></button
-                ><button data-rate="hard">
-                  Těžké <small>Ještě procvičit</small></button
-                ><button data-rate="good">
-                  Umím <small>Už to znám</small>
-                </button>
-              </div>
-            </div>
-          </div>
+        <div class="meta">
+          <span id="study-count"></span><span id="session-count"></span>
+        </div>
+        <progress id="mastery" aria-label="Zvládnuté kartičky"></progress>
+        <article id="study" aria-live="polite"></article>
+        <button id="reveal" class="primary">
+          Ukázat překlad <span aria-hidden="true">↻</span>
+        </button>
+        <div id="rating" hidden>
+          <button data-rate="again">Nevím</button>
+          <button data-rate="hard">Těžké</button>
+          <button data-rate="good" class="primary">Umím</button>
         </div>
       </section>
       <section id="cards" class="page" hidden>
         <div class="section-head">
-          <div><h2>Kartičky</h2></div>
+          <h2>Slovíčka</h2>
           <div class="actions">
-            <button class="secondary" id="open-import">Hromadný import</button
-            ><button class="primary" id="add-card">+ Přidat kartičku</button>
+            <button id="open-import" class="primary">Import</button>
+            <button id="words-export">Export</button>
+            <button id="add-card">+ Slovo</button>
           </div>
         </div>
         <div class="filters">
@@ -103,8 +104,7 @@
           </p>
           <div class="actions">
             <button id="export" class="secondary">Stáhnout zálohu</button
-            ><label class="button secondary" for="restore"
-              >Obnovit ze zálohy</label
+            ><button id="restore-button">Obnovit ze zálohy</button
             ><input
               type="file"
               id="restore"
@@ -112,12 +112,9 @@
               hidden
             />
           </div>
-          <p class="small muted">
-            Na iPhonu: otevři v Safari → Sdílet → Přidat na plochu. Při první
-            návštěvě potřebuješ internet; po zprávě „Připraveno offline“ už
-            můžeš procvičovat i bez něj.
-          </p>
-          <p id="offline-detail" class="small muted"></p>
+          <p id="connection" class="muted"></p>
+          <p id="offline-detail" role="status" class="small muted"></p>
+          <button id="check-update" hidden>Zkontrolovat aktualizace</button>
           <button id="install" class="secondary" hidden>
             Nainstalovat aplikaci
           </button>
@@ -197,21 +194,40 @@
     </dialog>
     <dialog id="import-dialog">
       <div class="dialog-head">
-        <h2>Hromadný import</h2>
+        <h2>Import slovíček</h2>
         <button class="close" data-close="import-dialog" aria-label="Zavřít">
           ×
         </button>
       </div>
-      <p>Zkopíruj blok z ChatGPT. Jeden řádek = jedna kartička.</p>
-      <label for="import-text">italština | čeština | volitelná kategorie</label
-      ><textarea
+      <details id="ai">
+        <summary>Prompt pro AI</summary>
+        <p id="prompt">
+          Připrav italsko-české kartičky podle zadání níže. Vrať pouze prostý
+          text bez nadpisů, odrážek a číslování. Každý řádek musí mít tvar
+          italština | čeština | kategorie. Používej přirozené překlady, české
+          názvy kategorií a neopakuj dvojice. Každý překlad smí mít maximálně
+          300 znaků, kategorie 60. Znak | používej pouze jako oddělovač.
+          Příklad: il pane | chléb | jídlo. Zadání: [doplň slova nebo téma a
+          počet kartiček]
+        </p>
+        <button id="copy">Kopírovat prompt</button>
+      </details>
+      <button id="upload" class="full">Nahrát soubor TXT nebo TSV</button>
+      <input
+        type="file"
+        id="file"
+        accept=".txt,.tsv,text/plain,text/tab-separated-values"
+        hidden
+      />
+      <label for="import-text">Nebo vlož text</label>
+      <textarea
         id="import-text"
-        rows="8"
-        placeholder="ciao | ahoj | základní&#10;grazie | děkuji&#10;un caffè, per favore | jednu kávu, prosím | kavárna"
+        rows="5"
+        placeholder="il pane | chléb | jídlo&#10;il latte | mléko"
       ></textarea>
       <p class="small muted">
-        Prázdné řádky a značky kódového bloku se přeskočí. Stejné dvojice slov
-        se znovu nepřidávají.
+        Italština | čeština | nepovinná kategorie. Místo svislých čar můžeš
+        použít tabulátory.
       </p>
       <div id="import-result" role="status"></div>
       <button id="do-import" class="primary full">Importovat kartičky</button>

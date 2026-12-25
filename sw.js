@@ -1,11 +1,12 @@
 // Změň VERSION při vydání nové verze aplikace.
-const VERSION = "v3";
+const VERSION = "v5";
 const PREFIX = "italiano-" + self.registration.scope;
 const CACHE = PREFIX + VERSION;
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
+  "./hills.svg",
   "./app.js",
   "./core.js",
   "./manifest.webmanifest",
@@ -15,7 +16,19 @@ const ASSETS = [
   "./icons/apple-touch-icon.png",
 ];
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) =>
+        cache.addAll(
+          ASSETS.map((url) => new Request(url, { cache: "reload" })),
+        ),
+      ),
+  );
+});
+self.addEventListener("message", (event) => {
+  if (event.data === "activate-update") event.waitUntil(self.skipWaiting());
+  if (event.data === "version") event.ports[0]?.postMessage(VERSION);
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(
@@ -39,7 +52,7 @@ self.addEventListener("fetch", (event) => {
     !url.href.startsWith(self.registration.scope)
   )
     return;
-  // Aplikační shell z jedné verze. Aktualizace se aktivuje po uzavření starých klientů.
+  // Aplikační shell z jedné verze.
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       if (event.request.mode === "navigate") {

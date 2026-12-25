@@ -28,13 +28,14 @@ Oficiální postup: [Apple – web jako aplikace na iPhonu](https://support.appl
 
 ## Používání
 
-- **Moje kartičky:** přidávání, úpravy a mazání s potvrzením; hledání a filtrování kategorií. Úprava textu resetuje hodnocení kartičky, historické odpovědi zůstávají.
-- **Hromadný import:** vlož text a klikni Importovat. Platné řádky se importují i při chybách v jiných řádcích. Chybné řádky jsou označené číslem; po opravě můžeš import zopakovat. Duplicity se přeskočí podle dvojice IT/CZ (bez ohledu na velikost písmen a nadbytečné mezery). Kategorie existujícího duplikátu se nemění.
+- **Slovíčka:** přidávání, úpravy a mazání s potvrzením; hledání a filtrování kategorií. Úprava textu resetuje hodnocení kartičky, historické odpovědi zůstávají.
+- **Slovíčka → Export** stáhne celou sbírku jako TXT. Pro zálohu včetně hodnocení použij Přehled.
+- **Slovíčka → Import** nabízí kopírovatelný prompt pro AI. Vlož výsledek nebo nahraj TXT či TSV v UTF-8. Před potvrzením oprav chybné řádky podle čísel. Duplicity se přeskočí podle dvojice IT/CZ (bez ohledu na velikost písmen a nadbytečné mezery). Kategorie existujícího duplikátu se nemění.
 - **Telefon:** po otevření uvidíš rovnou velkou kartičku. Kategorie, směr a režim jsou v tlačítku **Nastavení** nahoře. Spodní navigace vede ke sbírce a přehledu. Na plochu stačí přidat web ze Safari; není třeba nic stahovat z App Storu.
-- **Procvičovat:** kartičky s odkrytím, psaní, výběr ze až čtyř unikátních překladů, Mix. Výběr bere rušivé možnosti z celé sbírky; s jediným unikátním překladem použije kartičku. Mix náhodně střídá tři režimy.
+- **Trénink:** kartičky s odkrytím, psaní, výběr ze až čtyř unikátních překladů, Mix. Výběr bere rušivé možnosti z celé sbírky; s jediným unikátním překladem použije kartičku. Mix náhodně střídá tři režimy.
 - **Směr:** italština → čeština nebo čeština → italština.
 - **Psaní:** ignoruje velikost písmen, okrajové mezery, opakované vnitřní mezery a rozdílný Unicode zápis stejného znaku. Rozdíl jednoho znaku u odpovědí od čtyř znaků (dvou u odpovědí od devíti znaků) se zobrazí jako „Skoro“. U kratších slov je kontrola přísnější. „Skoro“ se nepočítá do plně správných odpovědí. Diakritika a interpunkce se zachovávají; aplikace neposuzuje synonyma. Uvidíš svou chybnou odpověď i správný překlad.
-- **Hodnocení:** po odpovědi vyber Nevím / Těžké / Umím. Výběr má relativní váhy 7 / 4 / 1; nové kartičky váhu 3. Předchozí kartička se neopakuje bezprostředně, pokud existuje jiná. Jde o průběžné vážené opakování, nikoli kalendářní SRS. Hodnocení je společné pro oba směry. Série pokračuje, dokud nepřestaneš; její počítadlo se po obnovení stránky resetuje.
+- **Hodnocení:** po odpovědi vyber Nevím / Těžké / Umím. Výběr má relativní váhy 7 / 4 / 1; nové kartičky váhu 3. Předchozí kartička se neopakuje bezprostředně, pokud existuje jiná. Jde o průběžné vážené opakování, nikoli kalendářní SRS. Hodnocení je společné pro oba směry. Ukazatel nahoře počítá kartičky s hodnocením Umím v aktuálním výběru.
 - **Přehled:** počet kartiček, poslední hodnocení, odpovědi celkem, dnešní odpovědi podle místního dne a úspěšnost ověřených odpovědí. Samohodnocení kartiček se do úspěšnosti nepočítá.
 
 ### Blok připravený k importu
@@ -46,7 +47,7 @@ posso pagare con la carta? | mohu zaplatit kartou? | nakupování
 ho bisogno di aiuto | potřebuji pomoc | cestování
 ```
 
-ChatGPT můžeš napsat: „Připrav 20 italských A0 slov a frází na téma restaurace, ve formátu italština | čeština | kategorie, jeden řádek na kartičku, bez tabulky a bez číslování.“ Prázdné řádky a značky kódového bloku se ignorují. Oddělovač `|` není možné použít uvnitř textu. Maxima: 300 znaků na slovo/překlad, 60 na kategorii.
+ChatGPT můžeš napsat: „Připrav 20 italských A0 slov a frází na téma restaurace, ve formátu italština | čeština | kategorie, jeden řádek na kartičku, bez tabulky a bez číslování.“ Prázdné řádky a značky kódového bloku se ignorují. Pokud text obsahuje `|`, odděl sloupce tabulátory. Maxima: 300 znaků na slovo/překlad, 60 na kategorii.
 
 ## Data a zálohy
 
@@ -58,7 +59,7 @@ V **Přehled → Stáhnout zálohu** uložíš JSON s celou sbírkou a pokrokem.
 
 Service worker uloží celý shell aplikace a ikony. Offline podpora vyžaduje HTTPS (GitHub Pages jej používá) nebo localhost; pouhé otevření `index.html` jako lokálního souboru nestačí. První načtení potřebuje internet. Režim offline je připravený po instalaci a aktivaci workeru.
 
-Při změně souborů **zvyš `VERSION` v `sw.js`**, například z `v3` na `v4`, a nahraj změněné soubory. Nová verze se připraví při online návštěvě a aktivuje po zavření všech panelů a aplikace. Potom ji znovu otevři. Cache starých verzí stejné aplikace se odstraní; localStorage zůstává. Není použit agresivní `skipWaiting`, aby se nekombinovaly soubory různých verzí.
+Při každém vydání zvyš `VERSION` v `sw.js` a publikuj všechny změny na GitHub Pages. Od v5 se aplikace ptá na změny při spuštění, návratu do popředí a obnovení připojení. V Přehledu můžeš kontrolu spustit ručně. Po stažení zvol **Aktualizovat teď**, případně zavři všechny panely i aplikaci. Uložené kartičky zůstanou v zařízení.
 
 ## Místní spuštění a testy
 
@@ -80,7 +81,7 @@ Testy ověřují import, duplicity, Unicode/mezerovou normalizaci, překlepy, v�
 
 ## Soubory
 
-- `index.html`, `style.css`: přístupné české rozhraní a responzivní vzhled.
+- `index.html`, `style.css`, `hills.svg`: přístupné české rozhraní a responzivní vzhled.
 - `app.js`: interakce, lokální ukládání, zálohy a registrace PWA.
 - `core.js`: data a samostatně testovatelná logika.
 - `manifest.webmanifest`, `sw.js`, `icons/`: instalace a offline shell.
