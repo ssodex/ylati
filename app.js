@@ -102,51 +102,7 @@ function filtered(category) {
 function fields() {
   return direction === "it-cs" ? ["it", "cs"] : ["cs", "it"];
 }
-const speech = window.speechSynthesis;
-let utterance;
-function stopReading() {
-  if (!utterance) return;
-  utterance = null;
-  speech.cancel();
-}
-function pronounce(event) {
-  event.stopPropagation();
-  const button = event.currentTarget;
-  const error = $("speech-error");
-  error.hidden = true;
-  stopReading();
-  button.classList.remove("playing");
-  if (!speech || !window.SpeechSynthesisUtterance) {
-    error.textContent = "Tento prohlížeč nepodporuje čtení nahlas.";
-    error.hidden = false;
-    return;
-  }
-  const voices = speech.getVoices();
-  const italian = voices.filter((v) => /^it([-_]|$)/i.test(v.lang));
-  const voice =
-    italian.find((v) => v.localService && v.lang === "it-IT") ||
-    italian.find((v) => v.localService) ||
-    italian[0];
-  if (voices.length && !voice) {
-    error.hidden = false;
-    return;
-  }
-  const phrase = new SpeechSynthesisUtterance(current.it);
-  phrase.lang = "it-IT";
-  if (voice) phrase.voice = voice;
-  phrase.rate = 0.9;
-  utterance = phrase;
-  button.classList.add("playing");
-  phrase.onend = phrase.onerror = (e) => {
-    if (utterance !== phrase) return;
-    utterance = null;
-    button.classList.remove("playing");
-    if (e.type === "error") error.hidden = false;
-  };
-  speech.speak(phrase);
-}
 function nextCard() {
-  stopReading();
   current = pickCard(filtered($("practice-category").value), current?.id);
   revealed = false;
   result = null;
@@ -198,13 +154,7 @@ function renderStudy() {
         .join("") +
       "</div>";
   }
-  if (from === "it" || revealed) {
-    body += `<button id="speak" aria-label="Přehrát italskou výslovnost" title="Italská výslovnost">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 5a10 10 0 0 1 0 14"/></svg>
-    </button><span id="speech-error" class="small" role="status" hidden>Výslovnost se nepodařilo přehrát. Zkontroluj dostupnost italského hlasu v nastavení zařízení.</span>`;
-  }
   $("study").innerHTML = body;
-  if ($("speak")) $("speak").onclick = pronounce;
   $("study").scrollTop = 0;
   if ($("give-up")) $("give-up").onclick = () => reveal("wrong");
   if ($("answer-form"))
@@ -271,8 +221,6 @@ $("rating")
       }),
   );
 function showTab(tab) {
-  stopReading();
-  $("speak")?.classList.remove("playing");
   $("open-settings").hidden = tab !== "practice";
   window.scrollTo(0, 0);
   document.querySelectorAll(".page").forEach((p) => (p.hidden = p.id !== tab));
