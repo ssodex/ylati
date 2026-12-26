@@ -60,7 +60,7 @@
         </button>
         <div id="rating" hidden>
           <button data-rate="again">Nevím</button>
-          <button data-rate="hard">Těžké</button>
+          <button data-rate="hard">Asi vím</button>
           <button data-rate="good" class="primary">Umím</button>
         </div>
       </section>
@@ -80,6 +80,12 @@
               type="search"
               placeholder="Slovo nebo překlad…" /></label
           ><label>Kategorie<select id="list-category"></select></label>
+          <label>Pořadí přidání
+            <select id="list-order">
+              <option value="oldest">Od nejstarších</option>
+              <option value="newest">Od nejnovějších</option>
+            </select>
+          </label>
         </div>
         <p id="list-count" class="muted"></p>
         <div id="card-list" class="card-list"></div>
@@ -153,7 +159,8 @@
           <option value="cs-it">Čeština → italština</option>
         </select>
         <p class="muted small">
-          Slova označená „Nevím“ a „Těžké“ se vracejí častěji.
+          „Asi vím“ zvol, když si odpovědí ještě nejsi jistý. Kartička se
+          vrátí častěji než u „Umím“, ale méně často než u „Nevím“.
         </p>
       </div>
       <button class="primary full" data-close="settings-dialog">Hotovo</button>
@@ -187,8 +194,9 @@
             lang="cs" /></label
         ><label
           >Kategorie <span class="muted">(volitelná)</span
-          ><input id="edit-category" maxlength="60" list="categories" /></label
-        ><datalist id="categories"></datalist
+          ><select id="edit-category"></select></label
+        ><label id="new-category-label" hidden>Název nové kategorie
+          <input id="new-category" pattern=".*\S.*" maxlength="60" /></label
         ><button type="submit" class="primary full">Uložit kartičku</button>
       </form>
     </dialog>
@@ -202,12 +210,15 @@
       <details id="ai">
         <summary>Prompt pro AI</summary>
         <p id="prompt">
-          Připrav italsko-české kartičky podle zadání níže. Vrať pouze prostý
-          text bez nadpisů, odrážek a číslování. Každý řádek musí mít tvar
+          Připrav italsko-české kartičky podle zadání níže. Celou odpověď vždy
+          vlož do jediného bloku kódu označeného ```txt, abych ji mohl zkopírovat
+          jedním kliknutím. Mimo blok nic nepiš. Uvnitř uveď jen prostý text
+          bez nadpisů, odrážek a číslování. Každý řádek musí mít tvar
           italština | čeština | kategorie. Používej přirozené překlady, české
           názvy kategorií a neopakuj dvojice. Každý překlad smí mít maximálně
           300 znaků, kategorie 60. Znak | používej pouze jako oddělovač.
-          Příklad: il pane | chléb | jídlo. Zadání: [doplň slova nebo téma a
+          Příklad řádku: il pane | chléb | jídlo<br />
+          Zadání: [doplň slova nebo téma a
           počet kartiček]
         </p>
         <button id="copy">Kopírovat prompt</button>

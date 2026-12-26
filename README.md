@@ -35,7 +35,7 @@ Oficiální postup: [Apple – web jako aplikace na iPhonu](https://support.appl
 - **Trénink:** kartičky s odkrytím, psaní, výběr ze až čtyř unikátních překladů, Mix. Výběr bere rušivé možnosti z celé sbírky; s jediným unikátním překladem použije kartičku. Mix náhodně střídá tři režimy.
 - **Směr:** italština → čeština nebo čeština → italština.
 - **Psaní:** ignoruje velikost písmen, okrajové mezery, opakované vnitřní mezery a rozdílný Unicode zápis stejného znaku. Rozdíl jednoho znaku u odpovědí od čtyř znaků (dvou u odpovědí od devíti znaků) se zobrazí jako „Skoro“. U kratších slov je kontrola přísnější. „Skoro“ se nepočítá do plně správných odpovědí. Diakritika a interpunkce se zachovávají; aplikace neposuzuje synonyma. Uvidíš svou chybnou odpověď i správný překlad.
-- **Hodnocení:** po odpovědi vyber Nevím / Těžké / Umím. Výběr má relativní váhy 7 / 4 / 1; nové kartičky váhu 3. Předchozí kartička se neopakuje bezprostředně, pokud existuje jiná. Jde o průběžné vážené opakování, nikoli kalendářní SRS. Hodnocení je společné pro oba směry. Ukazatel nahoře počítá kartičky s hodnocením Umím v aktuálním výběru.
+- **Hodnocení:** po odpovědi vyber Nevím / Asi vím / Umím. Výběr má relativní váhy 7 / 4 / 1; nové kartičky váhu 3. Předchozí kartička se neopakuje bezprostředně, pokud existuje jiná. Jde o průběžné vážené opakování, nikoli kalendářní SRS. Hodnocení je společné pro oba směry. Ukazatel nahoře počítá kartičky s hodnocením Umím v aktuálním výběru.
 - **Přehled:** počet kartiček, poslední hodnocení, odpovědi celkem, dnešní odpovědi podle místního dne a úspěšnost ověřených odpovědí. Samohodnocení kartiček se do úspěšnosti nepočítá.
 
 ### Blok připravený k importu

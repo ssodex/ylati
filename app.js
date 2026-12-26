@@ -79,19 +79,21 @@ function categories() {
   );
 }
 function updateCategories() {
+  const categoryOptions = categories()
+    .map((c) => `<option value="category:${escape(c)}">${escape(c)}</option>`)
+    .join("");
   const opts =
     '<option value="">Všechny kategorie</option><option value="__none">Bez kategorie</option>' +
-    categories()
-      .map((c) => `<option value="category:${escape(c)}">${escape(c)}</option>`)
-      .join("");
+    categoryOptions;
   for (const id of ["practice-category", "list-category"]) {
     const old = $(id).value;
     $(id).innerHTML = opts;
     if ([...$(id).options].some((o) => o.value === old)) $(id).value = old;
   }
-  $("categories").innerHTML = categories()
-    .map((c) => `<option value="${escape(c)}"></option>`)
-    .join("");
+  $("edit-category").innerHTML =
+    '<option value="">Bez kategorie</option>' +
+    categoryOptions +
+    '<option value="new">+ Nová kategorie…</option>';
 }
 function filtered(category) {
   return state.cards.filter(
@@ -263,6 +265,7 @@ function renderCards() {
   const cards = filtered($("list-category").value).filter((c) =>
     normalize(c.it + " " + c.cs).includes(q),
   );
+  if ($("list-order").value === "newest") cards.reverse();
   $("list-count").textContent =
     `${cards.length} z ${state.cards.length} kartiček`;
   $("card-list").innerHTML = cards.length
@@ -275,13 +278,29 @@ function renderCards() {
     : '<div class="empty">Žádné kartičky. Změň filtr nebo přidej nové slovo.</div>';
 }
 $("search").oninput = renderCards;
-$("list-category").onchange = renderCards;
+$("list-order").onchange = renderCards;
+let lastCategory = "";
+$("list-category").onchange = () => {
+  lastCategory = $("list-category").value.slice(9);
+  renderCards();
+};
+function toggleNewCategory() {
+  const adding = $("edit-category").value === "new";
+  $("new-category-label").hidden = !adding;
+  $("new-category").required = adding;
+  if (adding) $("new-category").focus();
+}
+$("edit-category").onchange = toggleNewCategory;
 function edit(card) {
   $("edit-title").textContent = card ? "Upravit kartičku" : "Nová kartička";
   $("edit-id").value = card?.id || "";
   $("edit-it").value = card?.it || "";
   $("edit-cs").value = card?.cs || "";
-  $("edit-category").value = card?.category || "";
+  const category = card?.category ?? lastCategory;
+  $("edit-category").value = category ? "category:" + category : "";
+  if (!$("edit-category").value) $("edit-category").value = "";
+  $("new-category").value = "";
+  toggleNewCategory();
   $("edit-dialog").showModal();
   $("edit-it").focus();
 }
@@ -307,8 +326,11 @@ $("edit-form").onsubmit = (e) => {
   e.preventDefault();
   const it = clean($("edit-it").value),
     cs = clean($("edit-cs").value),
-    category = clean($("edit-category").value),
+    selected = $("edit-category").value,
+    category =
+      selected === "new" ? clean($("new-category").value) : selected.slice(9),
     id = $("edit-id").value;
+  if (selected === "new" && !category) return $("new-category").focus();
   if (!it || !cs) return notice("Vyplň italský text i český překlad.");
   if (
     state.cards.some((c) => c.id !== id && pairKey(c) === pairKey({ it, cs }))
@@ -330,6 +352,11 @@ $("edit-form").onsubmit = (e) => {
       )
     : [...state.cards, makeCard(it, cs, category)];
   if (commit({ ...state, cards })) {
+    if (!id) {
+      lastCategory = category;
+      const filter = $("list-category");
+      if (filter.value && filter.value.slice(9) !== category) filter.value = "";
+    }
     $("edit-dialog").close();
     refresh();
     notice(
@@ -425,7 +452,7 @@ function renderStats() {
     .join("");
   const bins = [
     ["good", "Umím", "#153c32"],
-    ["hard", "Těžké", "#bf881e"],
+    ["hard", "Asi vím", "#bf881e"],
     ["again", "Nevím", "#bc543b"],
     ["new", "Nové", "#d9e2de"],
   ].map(([key, label, color]) => ({
